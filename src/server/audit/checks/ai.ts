@@ -236,7 +236,12 @@ function snippetCheck(ctx: AuditContext): CheckResult {
 		.join(',')
 		.toLowerCase()
 	const header = (ctx.page.headers.get('x-robots-tag') || '').toLowerCase()
-	const limited = /nosnippet|max-snippet\s*:\s*0/.test(`${robotsMeta},${header}`)
+	const rules = `${robotsMeta},${header}`
+	const limited = /nosnippet|max-snippet\s*:\s*0/.test(rules)
+	// Strictest first: when rules conflict, Google applies the more restrictive one.
+	const imageLimit = ['none', 'standard'].find((value) =>
+		new RegExp(`max-image-preview\\s*:\\s*${value}\\b`).test(rules)
+	)
 	const hidden = ctx.$('[data-nosnippet]').length
 	const base = {
 		id: 'snippets',
@@ -244,13 +249,27 @@ function snippetCheck(ctx: AuditContext): CheckResult {
 		weight: 1,
 		priority: 'medium' as const
 	}
+	const problems: { summary: string; recommendation: string }[] = []
 	if (limited) {
-		return check({
-			...base,
-			status: 'warn',
+		problems.push({
 			summary: 'The page forbids search engines from quoting it (nosnippet).',
 			recommendation:
 				'nosnippet also keeps the page out of AI Overviews and similar answers. Remove it unless that is what you want.'
+		})
+	}
+	if (imageLimit) {
+		problems.push({
+			summary: `The page ${imageLimit === 'none' ? 'forbids image previews' : 'limits image previews to the default size'} in search results (max-image-preview:${imageLimit}).`,
+			recommendation:
+				'Use max-image-preview:large so Google can show large images, for example in Discover. A CMS or SEO plugin may have set the lower value by default.'
+		})
+	}
+	if (problems.length) {
+		return check({
+			...base,
+			status: 'warn',
+			summary: problems.map((p) => p.summary).join(' '),
+			recommendation: problems.map((p) => p.recommendation).join(' ')
 		})
 	}
 
