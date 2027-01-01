@@ -37,6 +37,11 @@ function collapse(text: string): string {
 	return text.replace(/\s+/g, ' ').trim()
 }
 
+/** The page's own title tags. An SVG's <title> names the graphic, not the page. */
+export function pageTitles($: CheerioRoot) {
+	return $('title').not('svg title')
+}
+
 function readLinks($: CheerioRoot, base: URL, host: string) {
 	const links: LinkInfo[] = []
 	const mailtoLinks: string[] = []
@@ -139,7 +144,7 @@ export function parsePage(page: SafeFetchResult): ParsedPage {
 		finalUrl,
 		text,
 		wordCount: countWords(text),
-		title: collapse($('head title').first().text() || $('title').first().text()),
+		title: collapse(pageTitles($).first().text()),
 		description: collapse($('meta[name="description" i]').attr('content') || ''),
 		generator,
 		...readLinks($, base, stripWww(finalUrl.hostname)),

@@ -253,6 +253,29 @@ describe('a neglected page', () => {
 	})
 })
 
+describe('title tag', () => {
+	const icon =
+		'<svg role="img"><title>Phone</title><g><title>Handset</title><path d="M0 0"/></g></svg>'
+
+	it('ignores titles inside inline SVGs', () => {
+		const ctx = contextFor(GOOD_PAGE.replace('<main>', `<main>${icon}`))
+		expect(find(onPageChecks(ctx), 'title').status).toBe('pass')
+	})
+
+	it('does not use an SVG title as the page title', () => {
+		const ctx = contextFor(`<html><head></head><body>${icon}</body></html>`)
+		expect(ctx.title).toBe('')
+		expect(find(onPageChecks(ctx), 'title').status).toBe('fail')
+	})
+
+	it('still warns about a second page title', () => {
+		const ctx = contextFor(GOOD_PAGE.replace('<main>', `<main>${icon}<title>Extra</title>`))
+		const result = find(onPageChecks(ctx), 'title')
+		expect(result.status).toBe('warn')
+		expect(result.summary).toBe('The page has 2 title tags.')
+	})
+})
+
 describe('AI crawler access', () => {
 	it('warns when AI search crawlers are blocked', () => {
 		const ctx = contextFor(GOOD_PAGE, {

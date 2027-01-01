@@ -1,5 +1,6 @@
 import type { AuditContext } from '@server/audit/context'
 import { containsTerm, topKeywords } from '@server/audit/keywords'
+import { pageTitles } from '@server/audit/parse'
 import { isAllowed } from '@server/audit/robots'
 import { breadcrumbUrl, formatCount, formatNumber, formatPercent, truncate } from '@shared/format'
 import type { CheckResult, Detail } from '@shared/types'
@@ -9,7 +10,7 @@ const check = inCategory('onpage')
 
 function titleCheck(ctx: AuditContext): CheckResult {
 	const { title, $ } = ctx
-	const count = $('title').length
+	const count = pageTitles($).length
 	const base = { id: 'title', title: 'Title tag', weight: 3, priority: 'high' as const }
 	if (!title) {
 		return check({

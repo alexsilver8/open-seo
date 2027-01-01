@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio'
 import { newId } from '@server/audit'
 import { AuditError, decodeHtml, normalizeInputUrl, safeFetch, stripWww } from '@server/audit/http'
-import { countWords, extractText } from '@server/audit/parse'
+import { countWords, extractText, pageTitles } from '@server/audit/parse'
 import { resolveUrl } from '@server/audit/url'
 import { isAllowed, parseRobots, type RobotsTxt } from '@server/audit/robots'
 import { CRAWL_ISSUES } from '@shared/crawl-issues'
@@ -107,7 +107,7 @@ async function visit(url: string, depth: number, host: string): Promise<Visit> {
 		})
 		const canonicalHref = $('link[rel="canonical" i]').attr('href')
 		Object.assign(page, {
-			title: $('title').first().text().replace(/\s+/g, ' ').trim(),
+			title: pageTitles($).first().text().replace(/\s+/g, ' ').trim(),
 			description: ($('meta[name="description" i]').attr('content') || '').trim(),
 			h1: h1s.first().text().replace(/\s+/g, ' ').trim(),
 			h1Count: h1s.length,
