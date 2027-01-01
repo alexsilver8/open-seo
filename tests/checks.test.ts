@@ -279,6 +279,48 @@ describe('AI crawler access', () => {
 	})
 })
 
+describe('snippet controls', () => {
+	const snippets = (content: string, headers: Record<string, string> = {}) =>
+		find(
+			aiChecks(
+				contextFor(
+					`<html><head><meta name="robots" content="${content}"></head></html>`,
+					{},
+					headers
+				)
+			),
+			'snippets'
+		)
+
+	it.each(['none', 'standard'])('warns about max-image-preview:%s', (value) => {
+		for (const result of [
+			snippets(`index, max-image-preview:${value}`),
+			snippets('index', { 'x-robots-tag': `Max-Image-Preview: ${value}` })
+		]) {
+			expect(result.status).toBe('warn')
+			expect(result.summary).toContain(`max-image-preview:${value}`)
+			expect(result.recommendation).toContain('max-image-preview:large')
+		}
+	})
+
+	it.each(['index, follow', 'max-image-preview:large', 'none'])('accepts "%s"', (content) => {
+		expect(snippets(content).status).toBe('pass')
+	})
+
+	it('reports the strictest value when the meta tag and header differ', () => {
+		const result = snippets('max-image-preview:standard', {
+			'x-robots-tag': 'max-image-preview:none'
+		})
+		expect(result.summary).toContain('max-image-preview:none')
+	})
+
+	it('reports nosnippet and the image limit together', () => {
+		const result = snippets('nosnippet, max-image-preview:none')
+		expect(result.status).toBe('warn')
+		expect(result.summary).toMatch(/nosnippet.*max-image-preview:none/)
+	})
+})
+
 const BARE_PAGE = '<html><head><title>Leather bags</title></head><body><p>Bags.</p></body></html>'
 
 describe('share images and icons', () => {
